@@ -1,0 +1,41 @@
+# Qt/C++ 项目构建输出
+release/
+debug/
+build-*/
+*.pro.user
+*.pro.user.*
+*.autosave
+
+# 编译产物
+*.o
+*.obj
+*.exe
+*.dll
+*.so
+*.a
+*.lib
+*.dylib
+
+# Qt 特定文件
+Makefile*
+*.qmake.stash
+.qmake.stash
+*.qm
+
+# 你的特定需求
+dist/
+SavePath/  # 数据文件目录，如果不需要跟踪也应该忽略
+
+# IDE 和编辑器文件
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# 历史版本备份文件（从你的提交记录看有很多 .history/ 文件）
+.history/
