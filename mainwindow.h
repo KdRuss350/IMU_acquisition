@@ -43,7 +43,9 @@ private:
 signals:
     void SG_openPort();
     void SG_closePort();
-    void SG_Plot_Bias_Drift(int id,float biasX,float biasY,float biasZ,float driftX,float driftY,float driftZ,float temp);
+    void SG_Plot_Bias_Drift(int id,float biasX,float biasY,float biasZ,float driftX,float driftY,
+                            float driftZ,float abiasX,float abiasY,float abiasZ,float adriftX,float adriftY,
+                            float adriftZ);
 
 private slots:
     void SL_Timeout();
@@ -56,7 +58,8 @@ private slots:
     void on_pushButton_clearData_clicked();
 
 public slots:
-    void SL_Receive_Bias_Drift(int id,float biasX,float biasY,float biasZ,float driftX,float driftY,float driftZ,float temp);
+    void SL_Receive_Bias_Drift(int id,float biasX,float biasY,float biasZ,float driftX,float driftY,float driftZ,
+                               float abiasX,float abiasY,float abiasZ,float adriftX,float adriftY,float adriftZ);
     void SL_OpenPortSucceed(int id);
 
 };

@@ -5,12 +5,15 @@
 #include <QtEndian>
 #include <QDateTime>
 
-serialPort::serialPort(int id, const QString& portName, int frequency, int bufferSize, double scaleFactor, QString path, QObject *parent)
+serialPort::serialPort(int id, const QString& portName, int frequency, int bufferSize, double scaleFactor,
+                       double accscaleFactor,
+                       QString path, QObject *parent)
     : QObject{parent},
       id(id),
       portName(portName),
       bufferSize(bufferSize),
       scaleFactor(scaleFactor),
+      accscaleFactor(accscaleFactor),
       path(path)
 {
     timerInterval = int((1.0 / double(frequency)) * 1000.0);
@@ -49,6 +52,9 @@ void serialPort::initParams(){
                 << scaleFactor << "\n"
                 << scaleFactor << "\n"
                 << scaleFactor << "\n"
+                << accscaleFactor << "\n"
+                << accscaleFactor << "\n"
+                << accscaleFactor << "\n"
                 << "1\n16\n16\n16\n\n\n";
         }
     }
@@ -216,9 +222,9 @@ void serialPort::parseData(const QByteArray& Frame) {
     gyroData.wy.push_back(convertToComplement(Frame.mid(8,3)));
     gyroData.wz.push_back(convertToComplement(Frame.mid(11,3)));
 //    gyroData.temp.push_back(Frame.mid(14,2).toHex().toUInt(nullptr,16));
-    gyroData.temp1.push_back(convertToComplement(Frame.mid(14,2)));
-    gyroData.temp2.push_back(convertToComplement(Frame.mid(16,2)));
-    gyroData.temp3.push_back(convertToComplement(Frame.mid(18,2)));
+    gyroData.ax.push_back(convertToComplement(Frame.mid(14,2)));
+    gyroData.ay.push_back(convertToComplement(Frame.mid(16,2)));
+    gyroData.az.push_back(convertToComplement(Frame.mid(18,2)));
 
     // 输出解析结果
     // qDebug() << "frame:" << convertToComplement(Frame.mid(3,2));
@@ -229,16 +235,16 @@ void serialPort::parseData(const QByteArray& Frame) {
         gyroData.wy.clear();
         gyroData.wz.clear();
         gyroData.frame.clear();
-        gyroData.temp1.clear();
-        gyroData.temp2.clear();
-        gyroData.temp3.clear();
+        gyroData.ax.clear();
+        gyroData.ay.clear();
+        gyroData.az.clear();
         gyroData.wx.resize(0);
         gyroData.wy.resize(0);
         gyroData.wz.resize(0);
         gyroData.frame.resize(0);
-        gyroData.temp1.resize(0);
-        gyroData.temp2.resize(0);
-        gyroData.temp3.resize(0);
+        gyroData.ax.resize(0);
+        gyroData.ay.resize(0);
+        gyroData.az.resize(0);
     }
 
              // << "wx:"    << gyroData.wx.last()
@@ -292,15 +298,19 @@ void serialPort::get_Bias_Drift()
     float avg_ratey = calculateMean(gyroData.wy);
     float avg_ratez = calculateMean(gyroData.wz);
     float avg_frame = calculateMean(gyroData.frame);
-    float avg_temp1  = calculateMean(gyroData.temp1);
-    float avg_temp2  = calculateMean(gyroData.temp2);
-    float avg_temp3  = calculateMean(gyroData.temp3);
+    float avg_accx  = calculateMean(gyroData.ax);
+    float avg_accy  = calculateMean(gyroData.ay);
+    float avg_accz  = calculateMean(gyroData.az);
 
     // qDebug() << "avg_frame: " << avg_frame;
 
     float std_ratex = calculateStandardDeviation(gyroData.wx);
     float std_ratey = calculateStandardDeviation(gyroData.wy);
     float std_ratez = calculateStandardDeviation(gyroData.wz);
+    float std_accx = calculateStandardDeviation(gyroData.ax);
+    float std_accy = calculateStandardDeviation(gyroData.ay);
+    float std_accz = calculateStandardDeviation(gyroData.az);
+
 
     //更新行数计数器
     line_count++;
@@ -308,18 +318,26 @@ void serialPort::get_Bias_Drift()
 
     // 计算新的加权平均值
     float new_avg_ratex, new_avg_ratey, new_avg_ratez;
+    float new_avg_accx, new_avg_accy, new_avg_accz;
     if (line_count > 1){
         new_avg_ratex = (avg_std_pre.prev_avg_ratex * (n_prev - bufferSize) + avg_ratex * bufferSize) / n_prev;
         new_avg_ratey = (avg_std_pre.prev_avg_ratey * (n_prev - bufferSize) + avg_ratey * bufferSize) / n_prev;
         new_avg_ratez = (avg_std_pre.prev_avg_ratez * (n_prev - bufferSize) + avg_ratez * bufferSize) / n_prev;
+        new_avg_accx = (avg_std_pre.prev_avg_ratex * (n_prev - bufferSize) + avg_accx * bufferSize) / n_prev;
+        new_avg_accy = (avg_std_pre.prev_avg_ratey * (n_prev - bufferSize) + avg_accy * bufferSize) / n_prev;
+        new_avg_accz = (avg_std_pre.prev_avg_ratez * (n_prev - bufferSize) + avg_accz * bufferSize) / n_prev;
     } else{
         new_avg_ratex = avg_ratex;
         new_avg_ratey = avg_ratey;
         new_avg_ratez = avg_ratez;
+        new_avg_accx = avg_accx;
+        new_avg_accy = avg_accy;
+        new_avg_accz = avg_accz;
     }
 
     // 计算新的加权标准差
     float new_std_ratex, new_std_ratey, new_std_ratez;
+     float new_std_accx, new_std_accy, new_std_accz;
     if (line_count > 1){
         new_std_ratex = std::sqrt(((pow(avg_std_pre.prev_std_ratex, 2) + pow(avg_std_pre.prev_avg_ratex - new_avg_ratex, 2))
                                     * (n_prev - bufferSize) + pow(std_ratex, 2)) / n_prev);
@@ -327,10 +345,21 @@ void serialPort::get_Bias_Drift()
                                     * (n_prev - bufferSize) + pow(std_ratey, 2)) / n_prev);
         new_std_ratez = std::sqrt(((pow(avg_std_pre.prev_std_ratez, 2) + pow(avg_std_pre.prev_avg_ratez - new_avg_ratez, 2))
                                     * (n_prev - bufferSize) + pow(std_ratez, 2)) / n_prev);
+
+        new_std_accx = std::sqrt(((pow(avg_std_pre.prev_std_accx, 2) + pow(avg_std_pre.prev_avg_accx - new_avg_accx, 2))
+                                    * (n_prev - bufferSize) + pow(std_accx, 2)) / n_prev);
+        new_std_accy = std::sqrt(((pow(avg_std_pre.prev_std_accy, 2) + pow(avg_std_pre.prev_avg_accy - new_avg_accy, 2))
+                                    * (n_prev - bufferSize) + pow(std_accy, 2)) / n_prev);
+        new_std_accz = std::sqrt(((pow(avg_std_pre.prev_std_accz, 2) + pow(avg_std_pre.prev_avg_accz - new_avg_accz, 2))
+                                    * (n_prev - bufferSize) + pow(std_accz, 2)) / n_prev);
+
     }else{
         new_std_ratex = std_ratex;
         new_std_ratey = std_ratey;
         new_std_ratez = std_ratez;
+        new_std_accx = std_accx;
+        new_std_accy = std_accy;
+        new_std_accz = std_accz;
     }
 
     // // 输出解析结果
@@ -348,9 +377,9 @@ void serialPort::get_Bias_Drift()
             << avg_ratey << '\t'
             << avg_ratez << '\t'
             << avg_frame << '\t'
-            << avg_temp1 << '\t'
-            << avg_temp2 << '\t'
-            << avg_temp3 << '\t'  << '\n';
+            << avg_accx << '\t'
+            << avg_accy << '\t'
+            << avg_accz << '\t'  << '\n';
     }
 
     // 发回主界面显示、画图
@@ -361,7 +390,13 @@ void serialPort::get_Bias_Drift()
                             new_std_ratex / scaleFactor * 3600.0,
                             new_std_ratey / scaleFactor * 3600.0,
                             new_std_ratez / scaleFactor * 3600.0,
-                            avg_temp1);
+                            new_avg_accx / accscaleFactor * 3600.0,
+                            new_avg_accy / accscaleFactor * 3600.0,
+                            new_avg_accz / accscaleFactor * 3600.0,
+                            new_std_accx / accscaleFactor * 3600.0,
+                            new_std_accy / accscaleFactor * 3600.0,
+                            new_std_accz / accscaleFactor * 3600.0
+                            );
 
     // 更新类属性
     avg_std_pre.prev_avg_ratex = new_avg_ratex;
@@ -370,6 +405,13 @@ void serialPort::get_Bias_Drift()
     avg_std_pre.prev_std_ratex = new_std_ratex;
     avg_std_pre.prev_std_ratey = new_std_ratey;
     avg_std_pre.prev_std_ratez = new_std_ratez;
+
+    avg_std_pre.prev_avg_accx = new_avg_accx;
+    avg_std_pre.prev_avg_accy = new_avg_accy;
+    avg_std_pre.prev_avg_accz = new_avg_accz;
+    avg_std_pre.prev_std_accx = new_std_accx;
+    avg_std_pre.prev_std_accy = new_std_accy;
+    avg_std_pre.prev_std_accz = new_std_accz;
 
 }
 

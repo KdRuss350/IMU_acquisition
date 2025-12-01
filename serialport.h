@@ -13,9 +13,9 @@ struct GyroscopeData{
     QVector<float> wx;
     QVector<float> wy;
     QVector<float> wz;
-    QVector<float> temp1;
-    QVector<float> temp2;
-    QVector<float> temp3;
+    QVector<float> ax;
+    QVector<float> ay;
+    QVector<float> az;
 };
 
 struct AvgStdPre{
@@ -25,13 +25,21 @@ struct AvgStdPre{
     float prev_std_ratex;
     float prev_std_ratey;
     float prev_std_ratez;
+    float prev_avg_accx;
+    float prev_avg_accy;
+    float prev_avg_accz;
+    float prev_std_accx;
+    float prev_std_accy;
+    float prev_std_accz;
 };
 
 class serialPort : public QObject
 {
     Q_OBJECT
 public:
-    explicit serialPort(int id, const QString& portName, int frequency, int bufferSize, double scaleFactor, QString path,
+    explicit serialPort(int id, const QString& portName, int frequency, int bufferSize, double scaleFactor,
+                        double accscaleFactor,
+                        QString path,
                         QObject *parent = nullptr);
     ~serialPort();
 
@@ -59,6 +67,7 @@ private:
     int timerInterval;  // 定时器时间间隔
     int bufferSize;     // 滑动窗口长度
     double scaleFactor; // 标度因子
+    double accscaleFactor; // 标度因子
     QString path;       // 保存文件的路径
     QByteArray arrSend; // 需要发送的指令
 
@@ -69,7 +78,8 @@ private:
 
 signals:
     void SG_OpenPortSucceed(int id);
-    void SG_Send_Bias_Drift(int id, float biasX,float biasY,float biasZ,float driftX,float driftY,float driftZ,float temp);
+    void SG_Send_Bias_Drift(int id, float biasX,float biasY,float biasZ,float driftX,float driftY,float driftZ,
+                            float abiasX,float abiasY,float abiasZ,float adriftX,float adriftY,float adriftZ);
 
 private slots:
     void SL_readyReadData();

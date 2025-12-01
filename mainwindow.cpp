@@ -44,6 +44,7 @@ void MainWindow::initSerialPortClass()
         int freq = ui->lineEdit_freq->text().toInt();
         int bufferSize = ui->lineEdit_bufferSize->text().toInt();
         double scaleFactor = ui->lineEdit_scaleFactor->text().toDouble();
+        double accscaleFactor = ui->lineEdit_accscaleFactor->text().toDouble();
         QString path;
         if(ui->radioButton->isChecked()){
             path = ui->textEdit->toPlainText();
@@ -52,7 +53,7 @@ void MainWindow::initSerialPortClass()
         }
 
         // 构建对象
-        serialPort *m_serialPort = new serialPort(i+1, portName, freq, bufferSize, scaleFactor, path);
+        serialPort *m_serialPort = new serialPort(i+1, portName, freq, bufferSize, scaleFactor, accscaleFactor, path);
         QThread *thread = new QThread;
         m_serialPort->moveToThread(thread);
         thread->start();
@@ -208,7 +209,7 @@ void MainWindow::on_pushButton_plotCurve_clicked()
 // 清除LineEdit数据
 void MainWindow::on_pushButton_clearData_clicked()
 {
-    for(int i = 1; i <= 8 ; i++)//i表陀螺仪代号
+    for(int i = 1; i == 1 ; i++)//i表陀螺仪代号，这里只看第一个
     {
         this->findChild<QLineEdit*>(QString("lineEdit_biasX_%1").arg(i))->clear();
         this->findChild<QLineEdit*>(QString("lineEdit_biasY_%1").arg(i))->clear();
@@ -216,7 +217,13 @@ void MainWindow::on_pushButton_clearData_clicked()
         this->findChild<QLineEdit*>(QString("lineEdit_driftX_%1").arg(i))->clear();
         this->findChild<QLineEdit*>(QString("lineEdit_driftY_%1").arg(i))->clear();
         this->findChild<QLineEdit*>(QString("lineEdit_driftZ_%1").arg(i))->clear();
-        this->findChild<QLineEdit*>(QString("lineEdit_temp_%1").arg(i))->clear();
+        this->findChild<QLineEdit*>(QString("lineEdit_abiasX_%1").arg(i))->clear();
+        this->findChild<QLineEdit*>(QString("lineEdit_abiasY_%1").arg(i))->clear();
+        this->findChild<QLineEdit*>(QString("lineEdit_abiasZ_%1").arg(i))->clear();
+        this->findChild<QLineEdit*>(QString("lineEdit_adriftX_%1").arg(i))->clear();
+        this->findChild<QLineEdit*>(QString("lineEdit_adriftY_%1").arg(i))->clear();
+        this->findChild<QLineEdit*>(QString("lineEdit_adriftZ_%1").arg(i))->clear();
+
     }
 }
 
@@ -227,7 +234,10 @@ void MainWindow::SL_OpenPortSucceed(int id)
 
 // 接收处理后的数据
 void MainWindow::SL_Receive_Bias_Drift(int id, float biasX, float biasY, float biasZ,
-                                       float driftX, float driftY, float driftZ, float temp)
+                                       float driftX, float driftY, float driftZ,
+                                       float abiasX, float abiasY, float abiasZ,
+                                       float adriftX, float adriftY, float adriftZ
+                                       )
 {
     this->findChild<QLineEdit*>(QString("lineEdit_biasX_%1").arg(id))->setText(QString::number(biasX,'f',4));
     this->findChild<QLineEdit*>(QString("lineEdit_biasY_%1").arg(id))->setText(QString::number(biasY,'f',4));
@@ -235,9 +245,15 @@ void MainWindow::SL_Receive_Bias_Drift(int id, float biasX, float biasY, float b
     this->findChild<QLineEdit*>(QString("lineEdit_driftX_%1").arg(id))->setText(QString::number(driftX,'f',4));
     this->findChild<QLineEdit*>(QString("lineEdit_driftY_%1").arg(id))->setText(QString::number(driftY,'f',4));
     this->findChild<QLineEdit*>(QString("lineEdit_driftZ_%1").arg(id))->setText(QString::number(driftZ,'f',4));
-    this->findChild<QLineEdit*>(QString("lineEdit_temp_%1").arg(id))->setText(QString::number(temp,'f',4));
+    this->findChild<QLineEdit*>(QString("lineEdit_abiasX_%1").arg(id))->setText(QString::number(abiasX,'f',4));
+    this->findChild<QLineEdit*>(QString("lineEdit_abiasY_%1").arg(id))->setText(QString::number(abiasY,'f',4));
+    this->findChild<QLineEdit*>(QString("lineEdit_abiasZ_%1").arg(id))->setText(QString::number(abiasZ,'f',4));
+    this->findChild<QLineEdit*>(QString("lineEdit_adriftX_%1").arg(id))->setText(QString::number(adriftX,'f',4));
+    this->findChild<QLineEdit*>(QString("lineEdit_adriftY_%1").arg(id))->setText(QString::number(adriftY,'f',4));
+    this->findChild<QLineEdit*>(QString("lineEdit_adriftZ_%1").arg(id))->setText(QString::number(adriftZ,'f',4));
     emit SG_Plot_Bias_Drift(id, biasX, biasY, biasZ,
-                            driftX, driftY, driftZ, temp);
+                            driftX, driftY, driftZ,
+                            abiasX, abiasY, abiasZ, adriftX, adriftY, adriftZ);
 }
 
 
